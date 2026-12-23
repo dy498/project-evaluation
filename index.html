@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>项目财务评估工具</title>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>项目财务评估工具</h1>
+      <p class="basis">融资前税前 · 现金流年末归集 · 金额单位：万元</p>
+    </div>
+    <div class="top-actions">
+      <button id="btn-load" class="btn btn-primary" type="button">载入示例</button>
+      <button id="btn-reset" class="btn" type="button">恢复示例</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel params-panel" aria-labelledby="params-title">
+      <div class="panel-head">
+        <h2 id="params-title">项目参数</h2>
+        <span class="hint">修改任一参数立即重算</span>
+      </div>
+      <form id="params-form" novalidate>
+        <fieldset id="params-fieldset" disabled>
+          <legend class="sr-only">项目参数输入</legend>
+
+          <div class="field">
+            <label for="f-invest">第 0 年投入</label>
+            <div class="input-wrap">
+              <input id="f-invest" name="invest" type="number" step="any" inputmode="decimal" autocomplete="off" aria-describedby="e-invest">
+              <span class="unit">万元</span>
+            </div>
+            <p class="field-error" id="e-invest" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="f-years">运营年限</label>
+            <div class="input-wrap">
+              <input id="f-years" name="years" type="number" step="1" inputmode="numeric" autocomplete="off" aria-describedby="e-years">
+              <span class="unit">年</span>
+            </div>
+            <p class="field-error" id="e-years" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="f-volume">年销量</label>
+            <div class="input-wrap">
+              <input id="f-volume" name="volume" type="number" step="any" inputmode="decimal" autocomplete="off" aria-describedby="e-volume">
+              <span class="unit">万件/年</span>
+            </div>
+            <p class="field-error" id="e-volume" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="f-price">单价</label>
+            <div class="input-wrap">
+              <input id="f-price" name="price" type="number" step="any" inputmode="decimal" autocomplete="off" aria-describedby="e-price">
+              <span class="unit">元/件</span>
+            </div>
+            <p class="field-error" id="e-price" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="f-cost">年经营成本</label>
+            <div class="input-wrap">
+              <input id="f-cost" name="cost" type="number" step="any" inputmode="decimal" autocomplete="off" aria-describedby="e-cost">
+              <span class="unit">万元/年</span>
+            </div>
+            <p class="field-error" id="e-cost" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="f-rate">年折现率</label>
+            <div class="input-wrap">
+              <input id="f-rate" name="rate" type="number" step="any" inputmode="decimal" autocomplete="off" aria-describedby="e-rate">
+              <span class="unit">%</span>
+            </div>
+            <p class="field-error" id="e-rate" hidden></p>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+
+    <section class="panel results-panel" aria-labelledby="summary-title">
+      <div class="panel-head">
+        <h2 id="summary-title">评价摘要</h2>
+        <span class="hint">与明细共用同一份逐年净现金流</span>
+      </div>
+
+      <div id="empty-state" class="empty-state">
+        <p class="empty-title" id="empty-title">尚未载入数据</p>
+        <p id="empty-text">点击右上角“载入示例”，载入课堂基准算例并查看评价结果。</p>
+      </div>
+
+      <div id="stale-state" class="stale-state" hidden>
+        <p class="stale-title">旧结果已失效</p>
+        <p>输入有误，请修正左侧标红的字段后重新计算。</p>
+      </div>
+
+      <div id="results-body" hidden>
+        <dl class="metrics">
+          <div class="metric">
+            <dt>净现值<span class="metric-tag">NPV</span></dt>
+            <dd><span class="metric-value" id="metric-npv">—</span><span class="metric-unit">万元</span></dd>
+          </div>
+          <div class="metric">
+            <dt>内部收益率<span class="metric-tag">IRR</span></dt>
+            <dd><span class="metric-value" id="metric-irr">—</span><span class="metric-unit" id="metric-irr-unit">%</span></dd>
+          </div>
+          <div class="metric">
+            <dt>静态回收期</dt>
+            <dd><span class="metric-value" id="metric-payback">—</span><span class="metric-unit" id="metric-payback-unit">年</span></dd>
+          </div>
+        </dl>
+        <p class="basis-note">未设置判断基准（如基准收益率、基准回收期），仅显示计算结果，不做达标判断。</p>
+        <div class="details-shortcut">
+          <button id="btn-goto-details" class="btn btn-shortcut" type="button" aria-controls="details-body">
+            <span id="goto-details-label">查看年度明细</span>
+            <span class="shortcut-arrow" aria-hidden="true">↓</span>
+          </button>
+          <span class="hint">逐年净现金流、折现系数与累计净现金流</span>
+        </div>
+
+        <figure class="chart-figure">
+          <figcaption class="chart-caption">
+            <span>年度现金流图 <span class="hint">单位：万元</span></span>
+            <span class="chart-legend">
+              <span><i class="dot dot-pos"></i>正现金流</span>
+              <span><i class="dot dot-neg"></i>负现金流</span>
+              <span class="hint">悬停查看读数</span>
+            </span>
+          </figcaption>
+          <div class="chart-box" id="chart-box">
+            <div id="chart" class="chart" role="img" aria-label="年度净现金流柱形图"></div>
+            <div id="chart-tooltip" class="chart-tooltip" hidden></div>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="panel details-panel" aria-labelledby="details-title">
+      <button id="details-toggle" class="details-toggle" type="button" aria-expanded="false" aria-controls="details-body">
+        <span id="details-title">年度现金流明细</span>
+        <span class="hint">第 0 年至运营结束 · 点击展开 / 收起</span>
+        <span class="chevron" aria-hidden="true"></span>
+      </button>
+      <div id="details-body" hidden>
+        <div id="details-empty" class="empty-inline">尚未载入数据。</div>
+        <div class="table-wrap" id="details-table-wrap" hidden>
+          <table class="flow-table">
+            <thead>
+              <tr>
+                <th scope="col">年份</th>
+                <th scope="col">净现金流（万元）</th>
+                <th scope="col">折现系数</th>
+                <th scope="col">折现值（万元）</th>
+                <th scope="col">累计净现金流（万元）</th>
+              </tr>
+            </thead>
+            <tbody id="flow-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
